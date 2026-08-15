@@ -32,13 +32,11 @@ export default function PaymentSuccessPage() {
             console.error('❌ Payment verification error:', error);
             setStatus('error');
         } else if (sessionData) {
-            console.log('✅ Payment verification successful!');
             const data = sessionData.data || sessionData;
             setPaymentDetails(data);
             setStatus('success');
 
             setTimeout(() => {
-                console.log('🔄 Redirecting to My Learning...');
                 router.push('/learn');
             }, 3000);
         }

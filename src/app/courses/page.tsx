@@ -45,7 +45,6 @@ export default function CoursesPage() {
   // Check if user is instructor - if yes, filter by their ID
   const isInstructor = user?.role === 'instructor';
   const instructorId = isInstructor ? user?._id : null;
-  console.log(instructorId, "id.....", isInstructor)
 
   // RTK Query - automatic caching and refetching
   // If instructor, filter by their ID automatically (backend also enforces this)
@@ -62,7 +61,6 @@ export default function CoursesPage() {
       refetchOnMountOrArgChange: true,
     }
   );
-  console.log(data, "all course.....")
   // Reset page when filters change
   useEffect(() => {
     setPage(1);

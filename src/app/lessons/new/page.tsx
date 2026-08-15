@@ -47,7 +47,6 @@ export default function NewLessonPage() {
         const file = e.target.files?.[0];
         if (!file) return;
 
-        console.log('📹 Selected file:', file.name, file.type, file.size);
 
         const validTypes = ['video/mp4', 'video/webm', 'video/ogg', 'video/quicktime'];
         if (!validTypes.includes(file.type)) {
@@ -61,35 +60,18 @@ export default function NewLessonPage() {
             return;
         }
 
-        try {
-            setUploading(true);
-            setUploadProgress(10);
-
-            const uploadFormData = new FormData();
-            uploadFormData.append('file', file);
-
-            console.log('🚀 Starting upload...');
-
-            // Note: You'll need to implement video upload in your RTK Query API
-            // For now, this is a placeholder - implement useUploadVideoMutation if needed
-            // const response = await uploadVideo(uploadFormData).unwrap();
-
-            setUploadProgress(100);
-            showSuccess('Video uploaded successfully!');
-
-        } catch (error: any) {
-            console.error('❌ Error uploading video:', error);
-            showError(`Upload failed: ${error?.message || 'Please check console for details.'}`);
-        } finally {
-            setUploading(false);
-            setUploadProgress(0);
-        }
+        // Store the file object; it will be uploaded after the lesson is created
+        setFormData(prev => ({ ...prev, videoUrl: '', _videoFile: file } as any));
+        showSuccess(`"${file.name}" selected. It will be uploaded when you save the lesson.`);
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
         try {
+            setUploading(true);
+            setUploadProgress(0);
+
             const payload = {
                 sectionId: formData.section,
                 title: formData.title,
@@ -100,11 +82,47 @@ export default function NewLessonPage() {
                 order: formData.order,
                 videoUrl: formData.videoUrl || undefined,
             };
-            await createLesson(payload).unwrap();
+
+            // Step 1: Create the lesson
+            const created = await createLesson(payload).unwrap();
+            const lessonId: string = created?.data?._id || created?._id;
+
+            // Step 2: If a local video file was selected, upload it now using the new lesson ID
+            const videoFile = (formData as any)._videoFile as File | undefined;
+            if (videoFile && lessonId) {
+                setUploadProgress(20);
+                const uploadFormData = new FormData();
+                uploadFormData.append('file', videoFile);
+
+                const token = localStorage.getItem('token');
+                const response = await fetch(
+                    `${process.env.NEXT_PUBLIC_API_URL}/lessons/${lessonId}/upload-video`,
+                    {
+                        method: 'POST',
+                        headers: token ? { Authorization: `Bearer ${token}` } : {},
+                        body: uploadFormData,
+                    }
+                );
+
+                setUploadProgress(90);
+
+                if (!response.ok) {
+                    const errText = await response.text();
+                    // Lesson was created but video upload failed — still navigate, show warning
+                    showError(`Lesson created but video upload failed: ${errText}`);
+                } else {
+                    setUploadProgress(100);
+                    showSuccess('Lesson created and video uploaded!');
+                }
+            }
+
             router.push('/lessons');
         } catch (error: any) {
             console.error('Error creating lesson:', error);
             showError(error?.data?.message || 'Failed to create lesson');
+        } finally {
+            setUploading(false);
+            setUploadProgress(0);
         }
     };
 
@@ -234,14 +252,21 @@ export default function NewLessonPage() {
                                 </div>
                             </div>
 
-                            {/* Current Video URL Display */}
-                            {formData.videoUrl && (
+                            {/* Selected file or URL indicator */}
+                            {(formData as any)._videoFile && (
+                                <div className="p-4 bg-blue-50 border border-blue-200 rounded-lg">
+                                    <p className="text-sm font-medium text-blue-900 mb-1">📁 Video file selected</p>
+                                    <p className="text-xs text-blue-700 break-all">{(formData as any)._videoFile.name}</p>
+                                    <p className="text-xs text-blue-500 mt-1">Will be uploaded when you save the lesson.</p>
+                                </div>
+                            )}
+                            {formData.videoUrl && !(formData as any)._videoFile && (
                                 <div className="p-4 bg-green-50 border border-green-200 rounded-lg">
                                     <p className="text-sm font-medium text-green-900 mb-1">✅ Video Ready</p>
                                     <p className="text-xs text-green-700 break-all">{formData.videoUrl}</p>
                                 </div>
                             )}
-                            {formData.videoUrl && (
+                            {formData.videoUrl && !(formData as any)._videoFile && (
                                 <div className="mt-3">
                                     <p className="text-sm font-medium text-gray-700 mb-2">Preview:</p>
                                     <div className="aspect-video bg-gray-100 rounded border overflow-hidden">
@@ -346,8 +371,8 @@ export default function NewLessonPage() {
                     </div>
 
                     <div className="flex gap-3 pt-4">
-                        <Button type="submit" isLoading={uploading} className="flex-1">
-                            Create Lesson
+                        <Button type="submit" isLoading={isLoading || uploading} className="flex-1">
+                            {uploading ? `Saving... ${uploadProgress > 0 ? uploadProgress + '%' : ''}` : 'Create Lesson'}
                         </Button>
                         <Link href="/lessons" className="flex-1">
                             <Button type="button" variant="secondary" className="w-full">

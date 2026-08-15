@@ -64,13 +64,11 @@ function AdminProfileContent() {
     };
 
     const handleSave = async () => {
-        // Admin profile update — hits PATCH /students/:id which updates the user account
         if (!user?._id) return;
         setIsSaving(true);
         try {
-            // Import and use updateInstructor or a generic updateStudent — both hit /students/:id
             const response = await fetch(
-                `${process.env.NEXT_PUBLIC_API_URL}/students/${user._id}`,
+                `${process.env.NEXT_PUBLIC_API_URL}/users/${user._id}`,
                 {
                     method: 'PATCH',
                     headers: {
@@ -227,7 +225,9 @@ function AdminProfileContent() {
                                         <div>
                                             <p className="text-sm text-gray-600">Admin Since</p>
                                             <p className="font-medium">
-                                                {new Date().toLocaleDateString()}
+                                                {(user as any).createdAt
+                                                    ? new Date((user as any).createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+                                                    : 'N/A'}
                                             </p>
                                         </div>
                                     </div>

@@ -19,7 +19,6 @@ import {
     Target,
     Activity,
     ChevronRight,
-    Clock,
     CheckCircle,
     XCircle,
     Sparkles,
@@ -29,10 +28,6 @@ import {
     Settings,
     Bell,
     Search,
-    Filter,
-    Download,
-    Share2,
-    MoreVertical,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useGetAdminStatsQuery } from '@/store/api';
@@ -52,7 +47,7 @@ function AnimatedCounter({ value, duration = 2000 }: { value: number; duration?:
             const elapsed = currentTime - startTime;
             const progress = Math.min(elapsed / duration, 1);
             const easedProgress = easeOutCubic(progress);
-            
+
             setCount(Math.floor(easedProgress * value));
 
             if (progress < 1) {
@@ -83,14 +78,15 @@ function AdminDashboardContent() {
     const stats = useMemo(() => {
         const data = statsData?.data || {};
         return {
-            totalCourses: data.totalCourses || 0,
-            totalStudents: data.totalStudents || 0,
-            totalInstructors: data.totalInstructors || 0,
-            totalEnrollments: data.totalEnrollments || 0,
-            completionRate: data.completionRate || 78,
-            activeUsers: data.activeUsers || 89,
-            revenue: data.revenue || 125000,
-            satisfaction: data.satisfaction || 94,
+            totalCourses: data.totalCourses ?? 0,
+            totalStudents: data.totalStudents ?? 0,
+            totalInstructors: data.totalInstructors ?? 0,
+            totalEnrollments: data.totalEnrollments ?? 0,
+            // These come from enrollment stats endpoint — null means not yet loaded
+            completionRate: data.completionRate ?? null,
+            activeUsers: data.activeUsers ?? null,
+            revenue: data.revenue ?? null,
+            satisfaction: data.satisfaction ?? null,
         };
     }, [statsData]);
 
@@ -169,13 +165,6 @@ function AdminDashboardContent() {
         { label: 'Process Enrollment', href: '/enrollments/new', icon: ClipboardList, gradient: 'from-orange-500 to-orange-600', description: 'Manage registrations' },
     ];
 
-    const recentActivities = [
-        { id: 1, action: 'New course "Advanced React" added', user: 'Sarah Johnson', time: '2 hours ago', type: 'course', status: 'success' },
-        { id: 2, action: 'Student enrollment spike', user: 'System', time: '5 hours ago', type: 'enrollment', status: 'trending' },
-        { id: 3, action: 'New instructor registration', user: 'Dr. Michael Chen', time: '1 day ago', type: 'instructor', status: 'success' },
-        { id: 4, action: 'Course update published', user: 'Emma Watson', time: '2 days ago', type: 'course', status: 'info' },
-    ];
-
     return (
         <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-slate-50">
             {/* Top Navigation Bar */}
@@ -192,9 +181,9 @@ function AdminDashboardContent() {
                             <div className="hidden lg:flex items-center gap-2">
                                 <div className="relative">
                                     <Search className="w-4 h-4 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400" />
-                                    <input 
-                                        type="text" 
-                                        placeholder="Search..." 
+                                    <input
+                                        type="text"
+                                        placeholder="Search..."
                                         className="pl-9 pr-4 py-1.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:border-primary-400 w-64"
                                     />
                                 </div>
@@ -245,9 +234,9 @@ function AdminDashboardContent() {
                                     <div className="flex items-center gap-2 bg-white/10 backdrop-blur-sm rounded-xl px-4 py-2.5">
                                         <Calendar className="w-4 h-4 text-white/80" />
                                         <span className="text-sm text-white">
-                                            {new Date().toLocaleDateString('en-US', { 
-                                                weekday: 'long', 
-                                                month: 'long', 
+                                            {new Date().toLocaleDateString('en-US', {
+                                                weekday: 'long',
+                                                month: 'long',
                                                 day: 'numeric',
                                                 year: 'numeric'
                                             })}
@@ -352,28 +341,39 @@ function AdminDashboardContent() {
                                 <h3 className="text-xl font-bold text-gray-800 mb-2">Platform Performance</h3>
                                 <div className="grid grid-cols-2 gap-4 mt-6">
                                     <div>
-                                        <div className="text-3xl font-bold text-primary-600">{stats.completionRate}%</div>
+                                        <div className="text-3xl font-bold text-primary-600">
+                                            {stats.completionRate !== null ? `${stats.completionRate}%` : '—'}
+                                        </div>
                                         <p className="text-xs text-gray-600 mt-1">Completion Rate</p>
                                         <div className="w-full bg-gray-200 rounded-full h-1.5 mt-2">
-                                            <div className="bg-primary-600 h-1.5 rounded-full" style={{ width: `${stats.completionRate}%` }}></div>
+                                            <div className="bg-primary-600 h-1.5 rounded-full transition-all" style={{ width: `${stats.completionRate ?? 0}%` }}></div>
                                         </div>
                                     </div>
                                     <div>
-                                        <div className="text-3xl font-bold text-emerald-600">{stats.satisfaction}%</div>
+                                        <div className="text-3xl font-bold text-emerald-600">
+                                            {stats.satisfaction !== null ? `${stats.satisfaction}%` : '—'}
+                                        </div>
                                         <p className="text-xs text-gray-600 mt-1">Satisfaction</p>
                                         <div className="w-full bg-gray-200 rounded-full h-1.5 mt-2">
-                                            <div className="bg-emerald-600 h-1.5 rounded-full" style={{ width: `${stats.satisfaction}%` }}></div>
+                                            <div className="bg-emerald-600 h-1.5 rounded-full transition-all" style={{ width: `${stats.satisfaction ?? 0}%` }}></div>
                                         </div>
                                     </div>
                                 </div>
                                 <div className="mt-6 pt-6 border-t border-white/30">
                                     <div className="flex items-center justify-between text-sm">
                                         <span className="text-gray-600">Active Users</span>
-                                        <span className="font-semibold text-gray-800">{stats.activeUsers}%</span>
+                                        <span className="font-semibold text-gray-800">
+                                            {stats.activeUsers !== null ? `${stats.activeUsers}%` : '—'}
+                                        </span>
                                     </div>
                                     <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
-                                        <div className="bg-purple-600 h-2 rounded-full" style={{ width: `${stats.activeUsers}%` }}></div>
+                                        <div className="bg-purple-600 h-2 rounded-full transition-all" style={{ width: `${stats.activeUsers ?? 0}%` }}></div>
                                     </div>
+                                    {stats.completionRate === null && (
+                                        <p className="text-xs text-gray-400 mt-4">
+                                            Performance metrics will appear once the platform has enrollment data.
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                         </CardContent>
@@ -527,36 +527,50 @@ function AdminDashboardContent() {
                     </Card>
                 </div>
 
-                {/* Recent Activity Section */}
+                {/* Platform Summary Section */}
                 <Card className="mt-8 shadow-xl border-0 overflow-hidden">
                     <CardContent className="p-6">
                         <div className="flex items-center justify-between mb-6">
                             <div>
                                 <h3 className="text-lg font-bold text-gray-800 flex items-center gap-2">
-                                    <Clock className="w-5 h-5 text-primary-600" />
-                                    Recent Activity
+                                    <BarChart3 className="w-5 h-5 text-primary-600" />
+                                    Platform Summary
                                 </h3>
-                                <p className="text-sm text-gray-500 mt-1">Latest platform updates</p>
+                                <p className="text-sm text-gray-500 mt-1">Live data from your LMS</p>
                             </div>
-                            <button className="text-sm text-primary-600 hover:text-primary-700 font-medium">View All →</button>
+                            <Link href="/enrollments">
+                                <button className="text-sm text-primary-600 hover:text-primary-700 font-medium">View Enrollments →</button>
+                            </Link>
                         </div>
-                        <div className="space-y-3">
-                            {recentActivities.map((activity) => (
-                                <div key={activity.id} className="flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 transition-colors">
-                                    <div className="flex items-center gap-3">
-                                        <div className={`w-2 h-2 rounded-full ${
-                                            activity.status === 'success' ? 'bg-green-500' : 
-                                            activity.status === 'trending' ? 'bg-orange-500' : 'bg-blue-500'
-                                        }`}></div>
-                                        <div>
-                                            <p className="text-sm font-medium text-gray-800">{activity.action}</p>
-                                            <p className="text-xs text-gray-500">by {activity.user}</p>
-                                        </div>
-                                    </div>
-                                    <span className="text-xs text-gray-400">{activity.time}</span>
+                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div className="bg-blue-50 rounded-xl p-4 text-center">
+                                <p className="text-2xl font-bold text-blue-600">{stats.totalCourses}</p>
+                                <p className="text-xs text-gray-600 mt-1">Total Courses</p>
+                            </div>
+                            <div className="bg-emerald-50 rounded-xl p-4 text-center">
+                                <p className="text-2xl font-bold text-emerald-600">{stats.totalStudents}</p>
+                                <p className="text-xs text-gray-600 mt-1">Students</p>
+                            </div>
+                            <div className="bg-purple-50 rounded-xl p-4 text-center">
+                                <p className="text-2xl font-bold text-purple-600">{stats.totalInstructors}</p>
+                                <p className="text-xs text-gray-600 mt-1">Instructors</p>
+                            </div>
+                            <div className="bg-orange-50 rounded-xl p-4 text-center">
+                                <p className="text-2xl font-bold text-orange-600">{stats.totalEnrollments}</p>
+                                <p className="text-xs text-gray-600 mt-1">Enrollments</p>
+                            </div>
+                        </div>
+                        {stats.completionRate !== null && (
+                            <div className="mt-4 pt-4 border-t border-gray-100">
+                                <div className="flex items-center justify-between text-sm text-gray-600">
+                                    <span>Overall Completion Rate</span>
+                                    <span className="font-semibold text-primary-600">{stats.completionRate}%</span>
                                 </div>
-                            ))}
-                        </div>
+                                <div className="w-full bg-gray-200 rounded-full h-2 mt-2">
+                                    <div className="bg-primary-600 h-2 rounded-full transition-all" style={{ width: `${stats.completionRate}%` }}></div>
+                                </div>
+                            </div>
+                        )}
                     </CardContent>
                 </Card>
 
@@ -580,13 +594,13 @@ function AdminDashboardContent() {
 
 // SVG Icons
 function Layers(props: any) {
-    return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>;
+    return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2" /><polyline points="2 17 12 22 22 17" /><polyline points="2 12 12 17 22 12" /></svg>;
 }
 
 function BookMarked(props: any) {
-    return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><polyline points="10 2 10 10 12.5 8 15 10 15 2"/></svg>;
+    return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" /><polyline points="10 2 10 10 12.5 8 15 10 15 2" /></svg>;
 }
 
 function FileText(props: any) {
-    return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>;
+    return <svg {...props} xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /><polyline points="10 9 9 9 8 9" /></svg>;
 }

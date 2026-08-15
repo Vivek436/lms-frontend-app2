@@ -95,18 +95,15 @@ function BrowseCoursesContent() {
                 showSuccess('Successfully enrolled in course!');
             } else {
                 // Create Stripe checkout session
-                console.log('💳 Creating Stripe checkout session...');
                 const response = await createCheckoutSession({
                     studentId: user._id,
                     courseId: courseId,
                 }).unwrap();
 
                 const data = response.data || response;
-                console.log('Checkout data:', data);
 
                 // Redirect to Stripe checkout
                 if (data.url) {
-                    console.log('🔄 Redirecting to Stripe...');
                     window.location.href = data.url;
                 } else {
                     console.error('❌ No checkout URL');

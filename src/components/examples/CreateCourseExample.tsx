@@ -29,7 +29,6 @@ export default function CreateCourseExample() {
             const result = await createCourse(formData).unwrap();
 
             // Success - result mein created course milega
-            console.log('Course created:', result);
             alert('Course created successfully!');
 
             // Form reset karo

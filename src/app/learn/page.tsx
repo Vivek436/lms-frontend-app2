@@ -35,7 +35,6 @@ function LearnPageContent() {
             d ||                     // raw response
             [];
         const arr = Array.isArray(extracted) ? extracted : [];
-        console.log('📚 Enrollments extracted:', arr.length, arr[0]);
         return arr;
     }, [enrollmentsData]);
 
@@ -288,7 +287,7 @@ function LearnPageContent() {
                                                 </div>
                                             </div>
 
-                                            <Link href={`/learn/${enrollment._id}`}>
+                                            <Link href={isCompleted ? `/learn/certificate/${enrollment._id}` : `/learn/${enrollment._id}`}>
                                                 <button className={`w-full py-2.5 rounded-xl font-medium text-sm flex items-center justify-center gap-2 transition ${isCompleted
                                                     ? 'bg-green-50 text-green-700 hover:bg-green-100'
                                                     : 'bg-primary-600 text-white hover:bg-primary-700'

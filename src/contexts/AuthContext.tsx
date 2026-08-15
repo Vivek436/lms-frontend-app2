@@ -10,6 +10,9 @@ interface User {
     lastName: string;
     email: string;
     role: string;
+    phone?: string;
+    bio?: string;
+    profileImage?: string;
 }
 
 interface AuthContextType {
@@ -18,6 +21,8 @@ interface AuthContextType {
     login: (email: string, password: string) => Promise<void>;
     register: (data: any) => Promise<void>;
     logout: () => void;
+    updateUser: (updated: Partial<User>) => void;
+    refreshUser: () => Promise<void>;
     isLoading: boolean;
 }
 
@@ -117,8 +122,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         router.push('/login');
     };
 
+    // Update user in state + localStorage (called after profile save)
+    const updateUser = (updated: Partial<User>) => {
+        setUser((prev) => {
+            if (!prev) return prev;
+            const merged = { ...prev, ...updated };
+            localStorage.setItem('user', JSON.stringify(merged));
+            return merged;
+        });
+    };
+
+    // Fetch latest user data from server and sync to state + localStorage
+    const refreshUser = async () => {
+        try {
+            const savedToken = localStorage.getItem('token');
+            const savedUser = localStorage.getItem('user');
+            if (!savedToken || !savedUser) return;
+
+            const { _id } = JSON.parse(savedUser);
+            if (!_id) return;
+
+            const apiBase = process.env.NEXT_PUBLIC_API_URL || '';
+            const response = await fetch(`${apiBase}/users/${_id}`, {
+                headers: { Authorization: `Bearer ${savedToken}` },
+            });
+
+            if (!response.ok) return;
+
+            const result = await response.json();
+            // ResponseInterceptor wraps: { data: { ...user } }
+            const freshUser = result?.data?.data || result?.data || result;
+            if (freshUser?._id) {
+                const merged = { ...freshUser, role: freshUser.role || JSON.parse(savedUser).role };
+                setUser(merged);
+                localStorage.setItem('user', JSON.stringify(merged));
+            }
+        } catch {
+            // Silently fail — stale data is still usable
+        }
+    };
+
     return (
-        <AuthContext.Provider value={{ user, token, login, register, logout, isLoading }}>
+        <AuthContext.Provider value={{ user, token, login, register, logout, updateUser, refreshUser, isLoading }}>
             {children}
         </AuthContext.Provider>
     );

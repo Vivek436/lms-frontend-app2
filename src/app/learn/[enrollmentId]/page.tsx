@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 import { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
@@ -80,7 +80,6 @@ export default function CoursePlayerPage() {
             const sectionsArray = Array.isArray(sectionsData.data) ? sectionsData.data : sectionsData.data.data || [];
             const sortedSections = [...sectionsArray].sort((a: any, b: any) => a.order - b.order);
             setSections(sortedSections);
-            console.log('✅ Sections loaded:', sortedSections.length);
 
             if (sortedSections.length > 0) {
                 setExpandedSections(new Set([sortedSections[0]._id]));
@@ -103,7 +102,6 @@ export default function CoursePlayerPage() {
                 }
             });
             setProgress(progressMap);
-            console.log('✅ Progress loaded:', Object.keys(progressMap).length);
         }
     }, [progressData]);
 
@@ -195,19 +193,16 @@ export default function CoursePlayerPage() {
         if (!currentLesson || !user) return;
 
         try {
-            console.log('🎯 Marking lesson as complete:', currentLesson._id);
             const existingProgress = progress[currentLesson._id];
 
             if (existingProgress) {
-                // Update existing progress
-                console.log('📝 Updating existing progress:', existingProgress._id);
+                // Server automatically recalculates enrollment progress after this
                 await updateLessonProgress({
                     id: existingProgress._id,
                     data: { status: 'completed' },
                 }).unwrap();
             } else {
-                // Create new progress
-                console.log('✨ Creating new progress for lesson:', currentLesson._id);
+                // Server automatically recalculates enrollment progress after this
                 await createLessonProgress({
                     enrollmentId: enrollmentId,
                     studentId: user._id,
@@ -216,18 +211,36 @@ export default function CoursePlayerPage() {
                 }).unwrap();
             }
 
-            console.log('✅ Lesson marked as complete');
-            showSuccess('Lesson marked as complete!');
-
-            // Update progress state immediately
-            const updatedProgress: { [key: string]: any } = {
-                ...progress,
+            // Update local UI state for instant visual feedback
+            setProgress(prev => ({
+                ...prev,
                 [currentLesson._id]: {
-                    ...progress[currentLesson._id],
+                    ...prev[currentLesson._id],
                     status: 'completed',
                     lessonId: currentLesson._id,
-                }
-            };
+                },
+            }));
+
+            showSuccess('Lesson marked as complete!');
+
+            // Refetch enrollment to get server-calculated progress (live lesson count from DB)
+            const updated = await refetchEnrollment();
+            const freshEnrollment =
+                (updated as any)?.data?.data?.data ||
+                (updated as any)?.data?.data ||
+                (updated as any)?.data;
+
+            const freshStatus = freshEnrollment?.status;
+            const freshProgress = freshEnrollment?.progressPercent ?? 0;
+
+            if (freshStatus === 'completed' || freshProgress === 100) {
+                showSuccess('Congratulations! Course completed successfully!');
+                setTimeout(() => router.push('/learn'), 2000);
+            }
+        } catch (error: any) {
+            showError(error?.data?.message || 'Failed to mark lesson as complete');
+        }
+    };
             setProgress(updatedProgress);
 
             // Calculate progress
@@ -246,7 +259,6 @@ export default function CoursePlayerPage() {
 
 
             const progressPercent = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
-            console.log(`📊 Progress: ${completedLessons}/${totalLessons} = ${progressPercent}%`);
 
             // Update enrollment with status change if 100% complete
             const updateData: any = {
@@ -257,15 +269,12 @@ export default function CoursePlayerPage() {
             // If all lessons completed, mark enrollment as completed
             if (progressPercent === 100) {
                 updateData.status = 'completed';
-                console.log('🎉 Course completed! Updating enrollment status to completed');
-                console.log('📊 Final progress data:', updateData);
             }
 
             await updateEnrollment({
                 id: enrollmentId,
                 data: updateData,
             }).unwrap();
-            console.log('✅ Enrollment updated!');
 
             // Refetch enrollment data to update UI
             await refetchEnrollment();
@@ -460,10 +469,7 @@ export default function CoursePlayerPage() {
             </div>
         );
     }
-    console.log("Enrollment", enrollmentData);
-    console.log("Course Id", courseId);
-    console.log("Sections Response", sectionsData);
-    console.log("Lessons Map", lessons);
+  
 
 
     const courseTitle = enrollment?.courseId?.title || enrollment?.course?.title || 'Course';

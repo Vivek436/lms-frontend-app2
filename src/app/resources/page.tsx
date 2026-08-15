@@ -58,7 +58,6 @@ export default function ResourcesPage() {
 
     const handleDownload = async (resource: Resource) => {
         try {
-            console.log('📥 Download attempt:', resource);
 
             // If it's an external URL, open in new tab
             if (resource.type === 'link' && resource.url) {
@@ -70,7 +69,6 @@ export default function ResourcesPage() {
             // For files, use backend download endpoint
             if (resource.url) {
                 const downloadUrl = `${process.env.NEXT_PUBLIC_API_URL}/resources/${resource._id}/download`;
-                console.log('Download URL:', downloadUrl);
 
                 // Create a temporary link and trigger download
                 const link = document.createElement('a');

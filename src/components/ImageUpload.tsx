@@ -50,7 +50,6 @@ export function ImageUpload({
             const formData = new FormData();
             formData.append('image', file); // Changed from 'file' to 'image'
 
-            console.log('🔄 Uploading image to backend...');
 
             // Get auth token from localStorage or auth context
             const token = localStorage.getItem('token');
@@ -69,7 +68,6 @@ export function ImageUpload({
                 }
             );
 
-            console.log('📡 Response status:', response.status);
 
             if (!response.ok) {
                 const errorData = await response.text();
@@ -78,12 +76,33 @@ export function ImageUpload({
             }
 
             const data = await response.json();
-            console.log('✅ Upload successful:', data);
 
-            // The backend returns either a full URL (Cloudinary) or a relative path
-            const imageUrl = data.url.startsWith('http')
-                ? data.url
-                : `${process.env.NEXT_PUBLIC_API_URL}${data.url}`;
+            // After fixing backend: controller returns { url } and interceptor wraps it to
+            // { success, statusCode, data: { url } } — so data.data.url is the path.
+            // Also handle older/fallback nesting just in case.
+            const rawUrl: string =
+                data?.data?.url ||   // interceptor + plain { url } controller (current)
+                data?.data?.data?.url ||   // interceptor + nested { data: { url } } controller
+                data?.url ||   // no interceptor
+                '';
+
+            if (!rawUrl) {
+                console.error('❌ Could not find URL in response:', JSON.stringify(data));
+                throw new Error('Server did not return an image URL');
+            }
+
+            // Static files are served at /uploads/ WITHOUT the /api/v1 prefix,
+            // so strip that prefix from NEXT_PUBLIC_API_URL to get the base server URL.
+            const baseServerUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/api\/v1\/?$/, '');
+
+            if (!rawUrl) {
+                console.error('❌ Could not find URL in response:', JSON.stringify(data));
+                throw new Error('Server did not return an image URL');
+            }
+
+            const imageUrl = rawUrl.startsWith('http')
+                ? rawUrl
+                : `${baseServerUrl}${rawUrl}`;
 
             // Support both patterns
             if (onChange) {

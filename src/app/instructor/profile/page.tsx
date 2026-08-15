@@ -211,7 +211,11 @@ function InstructorProfileContent() {
                                         <Calendar className="w-5 h-5 text-gray-400" />
                                         <div>
                                             <p className="text-sm text-gray-600">Instructor Since</p>
-                                            <p className="font-medium">{new Date().toLocaleDateString()}</p>
+                                            <p className="font-medium">
+                                                {(user as any).createdAt
+                                                    ? new Date((user as any).createdAt).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+                                                    : 'N/A'}
+                                            </p>
                                         </div>
                                     </div>
                                 </div>

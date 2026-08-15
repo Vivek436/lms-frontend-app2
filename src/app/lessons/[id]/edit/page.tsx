@@ -46,43 +46,80 @@ export default function LessonEditPage() {
             return;
         }
 
+        const isVideo = file.type.startsWith('video/');
+
         try {
             setUploading(true);
             setUploadProgress(0);
 
-            // Simulate progress
             const progressInterval = setInterval(() => {
-                setUploadProgress((prev) => Math.min(prev + 10, 90));
-            }, 200);
+                setUploadProgress((prev) => Math.min(prev + 10, 85));
+            }, 300);
 
             const formData = new FormData();
             formData.append('file', file);
 
-            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/resources/upload`, {
-                method: 'POST',
-                body: formData,
-            });
+            const token = localStorage.getItem('token');
 
-            const uploadData = await response.json();
-            clearInterval(progressInterval);
-            setUploadProgress(100);
+            if (isVideo) {
+                // Upload video directly to the lesson — sets lesson.videoUrl
+                const response = await fetch(
+                    `${process.env.NEXT_PUBLIC_API_URL}/lessons/${lessonId}/upload-video`,
+                    {
+                        method: 'POST',
+                        headers: token ? { Authorization: `Bearer ${token}` } : {},
+                        body: formData,
+                    }
+                );
 
-            if (!response.ok) {
-                throw new Error(uploadData.message || 'Upload failed');
+                clearInterval(progressInterval);
+                setUploadProgress(100);
+
+                if (!response.ok) {
+                    const errData = await response.json().catch(() => ({}));
+                    throw new Error(errData?.message || 'Video upload failed');
+                }
+
+                const result = await response.json();
+                // ResponseInterceptor: { data: { url, lesson } }
+                const rawUrl: string =
+                    result?.data?.url ||
+                    result?.data?.data?.url ||
+                    result?.url ||
+                    '';
+                // Update the displayed URL so the "Current video" section refreshes
+                if (rawUrl) {
+                    setVideoUrl(rawUrl);
+                    showSuccess('Video uploaded and saved to lesson!');
+                }
+            } else {
+                // Non-video files → upload as a resource attachment
+                const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/resources/upload`, {
+                    method: 'POST',
+                    body: formData,
+                });
+
+                const uploadData = await response.json();
+                clearInterval(progressInterval);
+                setUploadProgress(100);
+
+                if (!response.ok) {
+                    throw new Error(uploadData.message || 'Upload failed');
+                }
+
+                const fileData = uploadData.data || uploadData;
+
+                await createResource({
+                    lessonId,
+                    title: fileData.fileName || file.name,
+                    type: 'document',
+                    url: fileData.url || '',
+                    fileSize: fileData.fileSize || file.size,
+                }).unwrap();
+
+                showSuccess('Resource uploaded successfully!');
             }
 
-            const fileData = uploadData.data || uploadData;
-
-            // Create resource entry
-            await createResource({
-                lessonId,
-                title: fileData.fileName || 'Uploaded File',
-                type: fileData.mimeType?.includes("video") ? "video" : "document",
-                url: fileData.url || '',
-                fileSize: fileData.fileSize || 0,
-            }).unwrap();
-
-            showSuccess('Resource uploaded successfully!');
             setUploading(false);
             setUploadProgress(0);
         } catch (error: any) {
@@ -180,7 +217,7 @@ export default function LessonEditPage() {
                 <div className="card">
                     <div className="flex items-center gap-2 mb-4">
                         <Upload className="w-5 h-5 text-primary-600" />
-                        <h2 className="text-xl font-bold">Upload Resources</h2>
+                        <h2 className="text-xl font-bold">Upload File</h2>
                     </div>
 
                     <div className="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
@@ -190,7 +227,7 @@ export default function LessonEditPage() {
                             className="hidden"
                             onChange={handleFileUpload}
                             disabled={uploading}
-                            accept=".pdf,.doc,.docx,.ppt,.pptx,.mp4,.mov,.avi"
+                            accept=".pdf,.doc,.docx,.ppt,.pptx,.mp4,.mov,.avi,.webm"
                         />
                         <label htmlFor="file-upload" className="cursor-pointer">
                             <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
@@ -198,8 +235,12 @@ export default function LessonEditPage() {
                                 {uploading ? "Uploading..." : "Click to upload or drag and drop"}
                             </p>
                             <p className="text-sm text-gray-500">
-                                PDF, DOC, PPT, Video (Max 100MB)
+                                Video (MP4, WebM, MOV) → saved as lesson video
                             </p>
+                            <p className="text-sm text-gray-500">
+                                Documents (PDF, DOC, PPT) → saved as resource attachment
+                            </p>
+                            <p className="text-sm text-gray-400">(Max 100MB)</p>
                         </label>
 
                         {uploading && (

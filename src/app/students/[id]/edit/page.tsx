@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { useGetStudentQuery, useUpdateStudentMutation } from "@/store/api";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
-import { ImageUpload } from "@/components/ImageUpload";
 import { ArrowLeft, Save } from "lucide-react";
 import Link from "next/link";
 import { showError, showSuccess } from "@/lib/toast";
@@ -21,7 +20,6 @@ export default function EditStudentPage() {
 function EditStudentContent() {
     const params = useParams();
     const router = useRouter();
-    const fileInputRef = useRef<HTMLInputElement>(null);
 
     const { data: studentData, isLoading: loading } = useGetStudentQuery(params.id as string);
     const [updateStudent, { isLoading: updating }] = useUpdateStudentMutation();
@@ -36,11 +34,9 @@ function EditStudentContent() {
         city: "",
         state: "",
         country: "India",
-        profileImage: "",
     });
 
     const [errors, setErrors] = useState<Record<string, string>>({});
-    const [uploadingImage, setUploadingImage] = useState(false);
 
     // Load student data when available
     useEffect(() => {
@@ -56,7 +52,6 @@ function EditStudentContent() {
                 city: student.city || "",
                 state: student.state || "",
                 country: student.country || "India",
-                profileImage: student.profileImage || "",
             });
         }
     }, [studentData]);
@@ -69,60 +64,6 @@ function EditStudentContent() {
         // Clear error when user starts typing
         if (errors[name]) {
             setErrors((prev) => ({ ...prev, [name]: "" }));
-        }
-    };
-
-    const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
-        // Validate file type
-        if (!file.type.startsWith('image/')) {
-            showError('Please select a valid image file');
-            return;
-        }
-
-        // Validate file size (max 5MB)
-        if (file.size > 5 * 1024 * 1024) {
-            showError('Image size should be less than 5MB');
-            return;
-        }
-
-        setUploadingImage(true);
-
-        try {
-            const formData = new FormData();
-            formData.append('file', file);
-            formData.append('upload_preset', 'lms_uploads'); // You'll need to set this in Cloudinary
-
-            const response = await fetch(
-                `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`,
-                {
-                    method: 'POST',
-                    body: formData,
-                }
-            );
-
-            if (!response.ok) {
-                throw new Error('Upload failed');
-            }
-
-            const data = await response.json();
-
-            setFormData(prev => ({ ...prev, profileImage: data.secure_url }));
-            showSuccess('Image uploaded successfully!');
-        } catch (error) {
-            console.error('Error uploading image:', error);
-            showError('Failed to upload image. Please try again.');
-        } finally {
-            setUploadingImage(false);
-        }
-    };
-
-    const handleRemoveImage = () => {
-        setFormData(prev => ({ ...prev, profileImage: "" }));
-        if (fileInputRef.current) {
-            fileInputRef.current.value = "";
         }
     };
 
@@ -285,18 +226,6 @@ function EditStudentContent() {
                             <p className="text-red-500 text-sm mt-1">{errors.dateOfBirth}</p>
                         )}
                     </div>
-
-                    <div>
-                        <label className="block text-sm font-medium mb-1">
-                            Profile Image URL
-                        </label>
-                        <ImageUpload
-                            value={formData.profileImage}
-                            onChange={(url) => setFormData(prev => ({ ...prev, profileImage: url }))}
-                            placeholder="https://example.com/photo.jpg"
-                            disabled={updating}
-                        />
-                    </div>
                 </div>
 
                 {/* Address Information */}
@@ -366,7 +295,7 @@ function EditStudentContent() {
                 <div className="flex gap-4 pt-4 border-t">
                     <button
                         type="submit"
-                        disabled={updating || uploadingImage}
+                        disabled={updating}
                         className="btn btn-primary flex items-center gap-2"
                     >
                         {updating ? (
