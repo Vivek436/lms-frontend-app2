@@ -32,6 +32,8 @@ import {
     PlayCircle,
 } from 'lucide-react';
 import Link from 'next/link';
+import { QuizPlayer } from '@/components/QuizPlayer';
+import { AssignmentPanel } from '@/components/AssignmentPanel';
 
 export default function CoursePlayerPage() {
     const { user, isLoading: authLoading } = useAuth();
@@ -637,6 +639,23 @@ export default function CoursePlayerPage() {
                                                     <p className="text-gray-600 font-medium">No video available</p>
                                                     <p className="text-sm text-gray-500 mt-2">The instructor hasn't uploaded a video yet</p>
                                                 </div>
+                                            </div>
+                                        ) : currentLesson.type === 'quiz' ? (
+                                            <div className="mb-6">
+                                                <QuizPlayer
+                                                    lesson={currentLesson}
+                                                    isCompleted={isLessonCompleted(currentLesson._id)}
+                                                    onPass={markAsComplete}
+                                                />
+                                            </div>
+                                        ) : currentLesson.type === 'assignment' ? (
+                                            <div className="mb-6">
+                                                <AssignmentPanel
+                                                    lesson={currentLesson}
+                                                    enrollmentId={enrollmentId}
+                                                    isCompleted={isLessonCompleted(currentLesson._id)}
+                                                    onSubmit={markAsComplete}
+                                                />
                                             </div>
                                         ) : (
                                             <div className="aspect-video bg-gradient-to-br from-primary-50 to-primary-100 rounded-lg flex items-center justify-center mb-6">

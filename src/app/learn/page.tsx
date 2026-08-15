@@ -222,8 +222,10 @@ function LearnPageContent() {
                                 if (!course || typeof course !== 'object') return null;
                                 if (!course.title) return null;
 
-                                const progress = enrollment.progressPercent || 0;
-                                const isCompleted = enrollment.status === 'completed';
+                                const progress = enrollment.progressPercent ?? 0;
+                                // A course is only "completed" if status is completed
+                                // AND progress is still 100% (instructor may have added lessons)
+                                const isCompleted = enrollment.status === 'completed' && progress >= 100;
 
                                 return (
                                     <div key={enrollment._id} className="group bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-xl transition-all hover:-translate-y-1">
