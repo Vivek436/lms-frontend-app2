@@ -6,7 +6,7 @@ Is LMS application me 3 main roles hain:
 2. **Instructor** - Course creator/teacher (limited to their courses)
 3. **Student** - Course learner (can only view and learn)
 
----
+----
 
 ## 🔴 ADMIN (Administrator)
 
