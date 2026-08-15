@@ -239,3 +239,47 @@ input[type="radio"] {
     /* Prevents iOS zoom on input focus */
   }
 }
+
+/* ─── Print styles ──────────────────────────────────────────────
+   Hide the global navbar, toasts, and network banner when printing
+   so that the certificate page prints cleanly.
+   The certificate page itself marks its own buttons as print:hidden.
+─────────────────────────────────────────────────────────────── */
+@media print {
+  /* Hide global layout navbar */
+  nav,
+  header {
+    display: none !important;
+  }
+
+  /* Hide react-hot-toast container */
+  #react-hot-toast,
+  [data-hot-toast],
+  [class*="Toaster"],
+  [class*="toast"] {
+    display: none !important;
+  }
+
+  /* Hide network status banner */
+  [class*="NetworkStatus"],
+  [class*="network-status"] {
+    display: none !important;
+  }
+
+  /* Remove page background so certificate white shows */
+  body {
+    background: white !important;
+  }
+
+  /* Remove container padding so certificate fills the page */
+  .container {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+
+  /* Ensure certificate card has no shadow in print */
+  #certificate {
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+}

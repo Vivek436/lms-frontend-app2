@@ -19,6 +19,7 @@ import {
     Target,
     Activity,
     ChevronRight,
+    Clock,
     CheckCircle,
     XCircle,
     Sparkles,

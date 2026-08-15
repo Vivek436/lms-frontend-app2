@@ -10,8 +10,7 @@ import {
     useGetResourcesByLessonQuery,
     useGetLessonProgressByEnrollmentQuery,
     useCreateLessonProgressMutation,
-    useUpdateLessonProgressMutation,
-    useUpdateEnrollmentMutation,
+    useUpdateLessonProgressMutation
 } from '@/store/api';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -55,7 +54,6 @@ export default function CoursePlayerPage() {
     // Mutations
     const [createLessonProgress] = useCreateLessonProgressMutation();
     const [updateLessonProgress] = useUpdateLessonProgressMutation();
-    const [updateEnrollment] = useUpdateEnrollmentMutation();
 
     // Local state
     const [sections, setSections] = useState<any[]>([]);
@@ -238,56 +236,6 @@ export default function CoursePlayerPage() {
                 setTimeout(() => router.push('/learn'), 2000);
             }
         } catch (error: any) {
-            showError(error?.data?.message || 'Failed to mark lesson as complete');
-        }
-    };
-            setProgress(updatedProgress);
-
-            // Calculate progress
-            let totalLessons = 0;
-            let completedLessons = 0;
-
-            sections.forEach(section => {
-                const sectionLessons = lessons[section._id] || [];
-                totalLessons += sectionLessons.length;
-                sectionLessons.forEach((lesson: any) => {
-                    if (updatedProgress[lesson._id]?.status === 'completed') {
-                        completedLessons++;
-                    }
-                });
-            });
-
-
-            const progressPercent = totalLessons > 0 ? Math.round((completedLessons / totalLessons) * 100) : 0;
-
-            // Update enrollment with status change if 100% complete
-            const updateData: any = {
-                progressPercent: progressPercent,
-                lessonsCompleted: completedLessons,
-            };
-
-            // If all lessons completed, mark enrollment as completed
-            if (progressPercent === 100) {
-                updateData.status = 'completed';
-            }
-
-            await updateEnrollment({
-                id: enrollmentId,
-                data: updateData,
-            }).unwrap();
-
-            // Refetch enrollment data to update UI
-            await refetchEnrollment();
-
-            // If course completed, show success message and redirect to My Learning
-            if (progressPercent === 100) {
-                showSuccess('🎉 Congratulations! Course completed successfully!');
-                setTimeout(() => {
-                    router.push('/learn');
-                }, 2000);
-            }
-        } catch (error: any) {
-            console.error('❌ Error marking lesson as complete:', error);
             showError(error?.data?.message || 'Failed to mark lesson as complete');
         }
     };
