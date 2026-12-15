@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { getStoredToken, notifySessionExpired } from './auth';
+import { getStoredToken, notifySessionExpired } from './auth'; 
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
